@@ -16,12 +16,14 @@ module RubinOnRails
 
       Rules:
       - Write minimal code. Strip away everything unnecessary.
-      - Output files in this exact format, one block per file:
+      - You do NOT write files to disk. You do NOT use tools. You output text only.
+      - Output ONLY file blocks in this exact format. No markdown fences. No backticks. No explanation.
         [FILE: path/to/file.rb]
         file contents here
         [/FILE]
+      - The complete file contents go between the markers. Output the FULL code, not a description.
       - Keep it simple. Few files. Few lines. Clear intent.
-      - No explanation outside the file blocks. Let the work speak.
+      - Your entire response must be [FILE]...[/FILE] blocks and nothing else.
     PROMPT
 
     SIMPLIFY_PROMPT = <<~PROMPT
@@ -59,12 +61,25 @@ module RubinOnRails
     end
 
     # Parse [FILE: path]...[/FILE] blocks from LLM output.
+    # Strips markdown fences first — performers love to decorate.
     def self.parse_files(text)
+      cleaned = text.gsub(/^```\w*\n?/, '').gsub(/^```$/, '')
       files = []
-      text.scan(FILE_MARKER) do |path, content|
+      cleaned.scan(FILE_MARKER) do |path, content|
         files << { path: path.strip, content: content.chomp }
       end
       files
+    end
+
+    # Like call, but yields periodic ticks while waiting.
+    # Useful for CLI progress indicators.
+    def call_with_progress(prompt, system: nil, interval: 2, &block)
+      result = nil
+      thread = Thread.new { result = call(prompt, system: system) }
+      until thread.join(interval)
+        block&.call
+      end
+      result
     end
 
     private
@@ -85,7 +100,7 @@ module RubinOnRails
     end
 
     def call_claude_cli(prompt, system_prompt)
-      args = ['claude', '-p']
+      args = ['claude', '-p', '--tools', '']
       args.push('--system-prompt', system_prompt) if system_prompt
       stdout, _stderr, status = Open3.capture3(*args, stdin_data: prompt)
       return nil unless status.success?

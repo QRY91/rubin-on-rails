@@ -32,8 +32,10 @@ module RubinOnRails
       end
 
       puts
-      puts '  Producing...'
-      result = @producer.produce(direction)
+      print '  Producing.'
+      $stdout.flush
+      result = @producer.produce(direction) { print '.'; $stdout.flush }
+      puts
       puts
 
       if result[:files]&.any?
@@ -69,8 +71,10 @@ module RubinOnRails
 
     def strip
       puts
-      puts '  Stripping back...'
-      result = @producer.strip
+      print '  Stripping back.'
+      $stdout.flush
+      result = @producer.strip { print '.'; $stdout.flush }
+      puts
       puts
       puts "  #{result[:message]}"
 

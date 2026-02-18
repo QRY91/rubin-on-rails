@@ -12,7 +12,8 @@ module RubinOnRails
     end
 
     # Give direction. Start a take.
-    def produce(direction)
+    # Pass a block for progress updates during long takes.
+    def produce(direction, &progress)
       @session.start(direction)
 
       unless @engine.available?
@@ -23,10 +24,18 @@ module RubinOnRails
         }
       end
 
-      response = @engine.call(
-        "Producer's direction: #{direction}",
-        system: Engine::PERFORMER_PROMPT
-      )
+      response = if block_given?
+                   @engine.call_with_progress(
+                     "Producer's direction: #{direction}",
+                     system: Engine::PERFORMER_PROMPT,
+                     &progress
+                   )
+                 else
+                   @engine.call(
+                     "Producer's direction: #{direction}",
+                     system: Engine::PERFORMER_PROMPT
+                   )
+                 end
       return { status: :error, direction: direction, message: 'The performer went silent. Try again.' } unless response
 
       created = write_files(response)
@@ -54,7 +63,7 @@ module RubinOnRails
     end
 
     # Take something away. Simplify.
-    def strip
+    def strip(&progress)
       return { status: :silent, message: 'Nothing to strip. The silence is already here.' } unless @session.exists?
       return { status: :no_engine, message: no_engine_message } unless @engine.available?
 
@@ -62,7 +71,11 @@ module RubinOnRails
       return { status: :silent, message: 'No files to strip. The silence is already here.' } if current_files.empty?
 
       @session.add_note('Producer called for simplification.')
-      response = @engine.call(current_files, system: Engine::SIMPLIFY_PROMPT)
+      response = if block_given?
+                   @engine.call_with_progress(current_files, system: Engine::SIMPLIFY_PROMPT, &progress)
+                 else
+                   @engine.call(current_files, system: Engine::SIMPLIFY_PROMPT)
+                 end
       unless response
         return {
           status: :error,
@@ -121,6 +134,13 @@ module RubinOnRails
 
     def write_files(response)
       parsed = Engine.parse_files(response)
+
+      if parsed.empty? && response && !response.strip.empty?
+        debug_path = File.join(RubinOnRails.root, '.rubin_session', 'last_raw_response.txt')
+        FileUtils.mkdir_p(File.dirname(debug_path))
+        File.write(debug_path, response)
+      end
+
       created = []
 
       parsed.each do |file|

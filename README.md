@@ -19,8 +19,20 @@ RubinOnRails puts development on rails — guided, smooth, opinionated. You prod
 
 ## Install
 
+Requires Ruby 3.0+.
+
 ```
 gem install rubin_on_rails
+```
+
+If `rubin` isn't found after install, add your gem bin directory to your PATH:
+
+```bash
+# Find where gems install executables
+ruby -e "puts Gem.bindir"
+
+# Add to your shell config (~/.bashrc, ~/.zshrc, etc.)
+export PATH="$(ruby -e 'puts Gem.bindir'):$PATH"
 ```
 
 ## Setup
@@ -71,7 +83,7 @@ rubin silence
 ```
 $ rubin produce "a function that checks if a string is a palindrome"
 
-  Producing...
+  Producing.......
 
   Created: lib/palindrome.rb
 
@@ -101,7 +113,7 @@ $ rubin feel
 
 $ rubin strip
 
-  Stripping back...
+  Stripping back....
 
   Stripped back. Listen again — does it still have the feeling?
 
@@ -157,6 +169,10 @@ Keep PRs small. One idea per PR. Write the commit message like liner notes.
 ## License
 
 MIT. Free as in barefoot.
+
+## See Also
+
+[Landing page](https://qry.zone/fun/rubin-on-rails/) — produced by rubin itself.
 
 ---
 
