@@ -1,0 +1,26 @@
+AllCops:
+  NewCops: enable
+  TargetRubyVersion: 3.0
+  SuggestExtensions: false
+
+# Rick keeps it short, but not that short
+Metrics/MethodLength:
+  Max: 30
+
+Metrics/AbcSize:
+  Max: 25
+
+Metrics/ClassLength:
+  Max: 120
+
+# Studio notes don't need documentation
+Style/Documentation:
+  Enabled: false
+
+# We're a gem, this is fine
+Gemspec/RequireMFA:
+  Enabled: false
+
+# Dev deps in gemspec is the convention for gems
+Gemspec/DevelopmentDependencies:
+  Enabled: false
