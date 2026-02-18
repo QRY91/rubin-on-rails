@@ -4,6 +4,7 @@
 # The producer knows when it sounds right.
 
 require_relative 'rubin_on_rails/version'
+require_relative 'rubin_on_rails/engine'
 require_relative 'rubin_on_rails/session'
 require_relative 'rubin_on_rails/producer'
 require_relative 'rubin_on_rails/cli'

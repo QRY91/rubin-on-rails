@@ -1,11 +1,11 @@
 # RubinOnRails
 
-> "My job is to just be there and hear things and feel things and say, this one's better than that one."
-> — Rick Rubin
+> "Rubin doesn't play instruments, or write lyrics, or usually sing. What he does is make records." — *The Wall Street Journal*
 
-An opinionated agentic development framework where you produce and the machine performs.
+**You don't need to play the instrument.**
 
-You don't need to know how to play the instrument.
+An agentic development CLI where you produce and Claude performs.
+Give direction. Listen back. Strip what doesn't belong. Ship when it feels right.
 
 ---
 
@@ -13,7 +13,7 @@ You don't need to know how to play the instrument.
 
 The way software gets made now: you steer with taste. You say "that feels wrong" and "strip it back" and "try it again with less." The model brings the expertise. You bring the judgment.
 
-This is a production framework. Not production as in "deploy to prod." Production as in "Rick Rubin sitting barefoot on a couch telling Johnny Cash to try it one more time, quieter."
+This is a production framework. Not production as in *deploy to prod*. Production as in Rick Rubin sitting barefoot on a couch telling Johnny Cash to try it one more time, quieter.
 
 RubinOnRails puts development on rails — guided, smooth, opinionated. You produce. The system performs.
 
@@ -23,19 +23,33 @@ RubinOnRails puts development on rails — guided, smooth, opinionated. You prod
 gem install rubin_on_rails
 ```
 
+## Setup
+
+RubinOnRails needs a performer. Pick one:
+
+**Claude Code CLI** (recommended) — if you have the `claude` CLI installed, RubinOnRails uses it automatically. Nothing to configure.
+
+**Anthropic API** — set your key and go:
+
+```bash
+export ANTHROPIC_API_KEY=sk-ant-...
+```
+
+That's it. RubinOnRails detects which is available and uses it. No config files. No setup wizards.
+
 ## Usage
 
 ```bash
-# Start a production session
-rubin produce "build me an auth system, keep it minimal"
+# Give direction. The performer writes the code.
+rubin produce "a CLI that converts markdown to plain text, keep it under 30 lines"
 
-# Listen back to what was created
+# Listen back to what was created.
 rubin listen
 
 # Too much? Strip it back.
 rubin strip
 
-# Vibe check the current state of things
+# Vibe check. Does it feel right?
 rubin feel
 
 # Start over. Fresh take. New energy.
@@ -46,11 +60,53 @@ rubin silence
 
 | Command | What it does |
 |---------|-------------|
-| `produce` | Start a session. Give direction. The model performs. |
-| `listen` | Review the current state of work. Hear it back. |
-| `strip` | Remove complexity. Simplify. Take something away. |
-| `feel` | Get a read on the vibe. Is this right? Does it land? |
+| `produce` | Give direction. The performer writes code. Files appear. |
+| `listen` | Review the current take. See what was created. |
+| `strip` | Send it back: simplify, remove, do less. |
+| `feel` | Vibe check — mechanical checks + producer's ear. |
 | `silence` | Clear the session. Start from nothing. |
+
+## Example Session
+
+```
+$ rubin produce "a function that checks if a string is a palindrome"
+
+  Producing...
+
+  Created: lib/palindrome.rb
+
+  The take is ready. 1 files recorded. Run `rubin listen` to hear it back.
+
+$ rubin listen
+
+  Current session: 1 files, 8 lines total.
+
+  palindrome.rb        — palindrome — ruby source
+
+  Direction: a function that checks if a string is a palindrome
+
+$ rubin feel
+
+  Vibe check:
+  ✓ Under 100 lines. Rick would approve.
+  ✓ 1 files. Focused.
+  ✓ Direction is clear.
+  ✓ It does one thing.
+
+  This feels done.
+
+  Producer notes:
+  Clean. Does one thing with no wasted motion. The early return
+  on empty strings is a nice touch. Don't add anything.
+
+$ rubin strip
+
+  Stripping back...
+
+  Stripped back. Listen again — does it still have the feeling?
+
+  Current state: 1 files, 5 lines.
+```
 
 ## Philosophy
 
@@ -60,47 +116,37 @@ rubin silence
 4. **The work tells you what it wants.** Listen to it.
 5. **Know when it's done.** The hardest skill. Don't touch what's finished.
 
-## Example Session
+## How It Works
 
 ```
-$ rubin produce "a CLI that greets people"
-
-  Producing...
-
-  Created: lib/greeter.rb
-  Created: bin/greet
-
-  The take is ready. Run `rubin listen` to hear it back.
-
-$ rubin listen
-
-  Current session: 2 files, 14 lines total.
-
-  bin/greet        — entry point, parses a name argument
-  lib/greeter.rb   — builds the greeting, defaults to "friend"
-
-  Feeling: clean. minimal. ready.
-
-$ rubin feel
-
-  Vibe check:
-  ✓ Under 20 lines. Rick would approve.
-  ✓ No unnecessary dependencies.
-  ✓ Error messages are gentle.
-  ✓ It does one thing.
-
-  This feels done.
+ You (producer)          RubinOnRails          Claude (performer)
+      │                      │                       │
+      │  "build a greeter"   │                       │
+      ├─────────────────────>│   direction + prompt   │
+      │                      ├──────────────────────>│
+      │                      │       code files       │
+      │                      │<──────────────────────┤
+      │   files on disk +    │                       │
+      │   session tracking   │                       │
+      │<─────────────────────┤                       │
+      │                      │                       │
+      │  "strip"             │    current files +    │
+      ├─────────────────────>│    "simplify" prompt  │
+      │                      ├──────────────────────>│
+      │                      │   simpler files       │
+      │                      │<──────────────────────┤
+      │   rewritten files    │                       │
+      │<─────────────────────┤                       │
 ```
 
-## Configuration
+No agents. No chains. No graphs. Just a producer, a performer, and a session.
 
-Create a `.rubinrc` in your project root if you want. Or don't. Defaults are good.
+## Environment Variables
 
-```yaml
-# .rubinrc — keep it simple
-style: minimal
-verbosity: quiet
-```
+| Variable | What it does |
+|----------|-------------|
+| `ANTHROPIC_API_KEY` | Your API key. Used if Claude CLI isn't available. |
+| `RUBIN_MODEL` | Override the model. Default: `claude-sonnet-4-5-20250929`. |
 
 ## Contributing
 
@@ -114,5 +160,5 @@ MIT. Free as in barefoot.
 
 ---
 
-> "The best art divides the audience. If you put out a record and half the people who hear it absolutely love it and half the people who hear it absolutely hate it, you've done well."
+> "My job is to just be there and hear things and feel things and say, this one's better than that one."
 > — Rick Rubin

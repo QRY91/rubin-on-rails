@@ -58,6 +58,18 @@ module RubinOnRails
       end
     end
 
+    # Read all session files back as a single string.
+    # This is what you play back to the performer when asking for another take.
+    def read_files
+      @files.filter_map do |f|
+        filepath = f[:path] || f['path']
+        next unless File.exist?(filepath)
+
+        content = File.read(filepath)
+        "[FILE: #{filepath}]\n#{content}\n[/FILE]"
+      end.join("\n\n")
+    end
+
     def summary
       @files.map do |f|
         path = f[:path] || f['path']

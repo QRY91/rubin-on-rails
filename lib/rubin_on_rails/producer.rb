@@ -4,19 +4,37 @@ module RubinOnRails
   # The producer sits with the work.
   # Listens. Feels. Decides.
   class Producer
-    attr_reader :session
+    attr_reader :session, :engine
 
-    def initialize(session = Session.new)
+    def initialize(session: Session.new, engine: Engine.new)
       @session = session
+      @engine = engine
     end
 
     # Give direction. Start a take.
     def produce(direction)
       @session.start(direction)
+
+      unless @engine.available?
+        return {
+          status: :no_engine,
+          direction: direction,
+          message: no_engine_message
+        }
+      end
+
+      response = @engine.call(
+        "Producer's direction: #{direction}",
+        system: Engine::PERFORMER_PROMPT
+      )
+      return { status: :error, direction: direction, message: 'The performer went silent. Try again.' } unless response
+
+      created = write_files(response)
       {
-        status: :producing,
+        status: :produced,
         direction: direction,
-        message: 'Session started. The direction is set. Now the work begins.'
+        files: created,
+        message: "The take is ready. #{created.length} files recorded. Run `rubin listen` to hear it back."
       }
     end
 
@@ -38,11 +56,25 @@ module RubinOnRails
     # Take something away. Simplify.
     def strip
       return { status: :silent, message: 'Nothing to strip. The silence is already here.' } unless @session.exists?
+      return { status: :no_engine, message: no_engine_message } unless @engine.available?
+
+      current_files = @session.read_files
+      return { status: :silent, message: 'No files to strip. The silence is already here.' } if current_files.empty?
 
       @session.add_note('Producer called for simplification.')
+      response = @engine.call(current_files, system: Engine::SIMPLIFY_PROMPT)
+      unless response
+        return {
+          status: :error,
+          message: 'The performer went silent on the retake. Try again.'
+        }
+      end
+
+      created = write_files(response)
       {
-        status: :stripping,
-        message: 'Look at what you have. What can you remove and still keep the feeling?',
+        status: :stripped,
+        message: 'Stripped back. Listen again — does it still have the feeling?',
+        files: created,
         file_count: @session.file_count,
         total_lines: @session.total_lines
       }
@@ -57,13 +89,22 @@ module RubinOnRails
       checks = vibe_checks
       passing = checks.select { |c| c[:pass] }
 
-      {
+      result = {
         status: :feeling,
         checks: checks,
         passing: passing.length,
         total: checks.length,
         verdict: passing.length == checks.length ? 'This feels done.' : 'Almost. Keep going.'
       }
+
+      # Ask the performer for a vibe read too, if available.
+      if @engine.available? && @session.file_count.positive?
+        current_files = @session.read_files
+        vibe = @engine.call(current_files, system: Engine::VIBE_PROMPT)
+        result[:producer_notes] = vibe if vibe
+      end
+
+      result
     end
 
     # Clear everything. Fresh take.
@@ -73,6 +114,38 @@ module RubinOnRails
     end
 
     private
+
+    def no_engine_message
+      'No performer available. Set ANTHROPIC_API_KEY or install the Claude Code CLI.'
+    end
+
+    def write_files(response)
+      parsed = Engine.parse_files(response)
+      created = []
+
+      parsed.each do |file|
+        filepath = File.expand_path(file[:path], RubinOnRails.root)
+        FileUtils.mkdir_p(File.dirname(filepath))
+        File.write(filepath, file[:content])
+        @session.record_file(filepath, describe_file(filepath))
+        created << filepath
+      end
+
+      created
+    end
+
+    # Let the filename tell the story.
+    def describe_file(filepath)
+      ext = File.extname(filepath)
+      name = File.basename(filepath, ext)
+      case ext
+      when '.rb' then "#{name} — ruby source"
+      when '.sh' then "#{name} — shell script"
+      when '.yml', '.yaml' then "#{name} — configuration"
+      when '.md' then "#{name} — documentation"
+      else name
+      end
+    end
 
     def vibe_checks
       lines = @session.total_lines

@@ -31,12 +31,16 @@ module RubinOnRails
         return 1
       end
 
-      result = @producer.produce(direction)
       puts
       puts '  Producing...'
+      result = @producer.produce(direction)
       puts
-      puts "  Direction: #{result[:direction]}"
-      puts
+
+      if result[:files]&.any?
+        result[:files].each { |f| puts "  Created: #{f}" }
+        puts
+      end
+
       puts "  #{result[:message]}"
       puts
       0
@@ -64,11 +68,18 @@ module RubinOnRails
     end
 
     def strip
+      puts
+      puts '  Stripping back...'
       result = @producer.strip
       puts
       puts "  #{result[:message]}"
 
-      unless result[:status] == :silent
+      if result[:files]&.any?
+        puts
+        result[:files].each { |f| puts "  Rewrote: #{f}" }
+      end
+
+      if result[:file_count]
         puts
         puts "  Current state: #{result[:file_count]} files, #{result[:total_lines]} lines."
       end
@@ -93,6 +104,12 @@ module RubinOnRails
       end
       puts
       puts "  #{result[:verdict]}"
+
+      if result[:producer_notes]
+        puts
+        puts '  Producer notes:'
+        result[:producer_notes].each_line { |line| puts "  #{line}" }
+      end
       puts
       0
     end

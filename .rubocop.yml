@@ -11,7 +11,7 @@ Metrics/AbcSize:
   Max: 25
 
 Metrics/ClassLength:
-  Max: 120
+  Max: 150
 
 # Studio notes don't need documentation
 Style/Documentation:

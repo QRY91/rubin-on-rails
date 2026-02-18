@@ -62,6 +62,25 @@ class TestSession < Minitest::Test
     assert_equal 0, @session.total_lines
   end
 
+  def test_read_files_returns_file_contents
+    @session.start('test')
+
+    tmpfile = File.join(@tmpdir, 'hello.rb')
+    File.write(tmpfile, "puts 'hello'\n")
+    @session.record_file(tmpfile, 'greeting')
+
+    content = @session.read_files
+    assert_includes content, '[FILE:'
+    assert_includes content, "puts 'hello'"
+    assert_includes content, '[/FILE]'
+  end
+
+  def test_read_files_skips_missing
+    @session.start('test')
+    @session.record_file('/nonexistent/gone.rb', 'missing')
+    assert_equal '', @session.read_files
+  end
+
   def test_session_persists_across_instances
     @session.start('persistence test')
     @session.record_file('/tmp/fake.rb', 'a file')
